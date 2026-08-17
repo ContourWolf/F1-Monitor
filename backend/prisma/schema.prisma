@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Team {
+  id            String         @id
+  name          String
+  shortName     String
+  color         String
+  nationality   String
+  founded       Int
+  drivers       Driver[]
+  raceResults   RaceResult[]
+  championships Championship[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Driver {
+  id            String        @id
+  firstName     String
+  lastName      String
+  number        Int           @unique
+  nationality   String
+  dateOfBirth   DateTime
+  bio           String?
+  teamId        String
+  team          Team          @relation(fields: [teamId], references: [id])
+  active        Boolean       @default(true)
+  raceResults   RaceResult[]
+  championships Championship[]
+  careerStats   CareerStats?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model CareerStats {
+  id       String @id @default(cuid())
+  driverId String @unique
+  driver   Driver @relation(fields: [driverId], references: [id])
+  wins     Int    @default(0)
+  podiums  Int    @default(0)
+  poles    Int    @default(0)
+  points   Float  @default(0)
+  seasons  Int    @default(0)
+  races    Int    @default(0)
+}
+
+model Season {
+  id      String  @id
+  year    Int     @unique
+  current Boolean @default(false)
+  races   Race[]
+}
+
+model Race {
+  id           String       @id @default(cuid())
+  round        Int
+  name         String
+  circuit      String
+  country      String
+  flag         String
+  date         DateTime
+  sprintDate   DateTime?
+  seasonId     String
+  season       Season       @relation(fields: [seasonId], references: [id])
+  status       RaceStatus   @default(UPCOMING)
+  poleDriverId String?
+  results      RaceResult[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@unique([seasonId, round])
+}
+
+enum RaceStatus {
+  UPCOMING
+  COMPLETED
+  CANCELLED
+}
+
+model RaceResult {
+  id           String  @id @default(cuid())
+  raceId       String
+  race         Race    @relation(fields: [raceId], references: [id])
+  driverId     String
+  driver       Driver  @relation(fields: [driverId], references: [id])
+  teamId       String
+  team         Team    @relation(fields: [teamId], references: [id])
+  position     Int?
+  dnf          Boolean @default(false)
+  dnfReason    String?
+  points       Float   @default(0)
+  gridPosition Int?
+
+  @@unique([raceId, driverId])
+}
+
+model Championship {
+  id       String           @id @default(cuid())
+  year     Int
+  type     ChampionshipType
+  driverId String?
+  teamId   String?
+  driver   Driver?          @relation(fields: [driverId], references: [id])
+  team     Team?            @relation(fields: [teamId], references: [id])
+
+  @@unique([year, type])
+}
+
+enum ChampionshipType {
+  DRIVERS
+  CONSTRUCTORS
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
